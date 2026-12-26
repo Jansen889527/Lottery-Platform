@@ -186,6 +186,9 @@
     };
   }
 
+  // 金色仅为视觉点缀（快乐8无特别号），今日开奖与往期开奖统一按位置判定
+  function isGoldBall(i) { return i % 4 === 0; }
+
   // ===== 01 今日开奖 =====
   function renderToday() {
     var d = state.data[0];
@@ -196,7 +199,7 @@
     grid.innerHTML = "";
     d.nums.forEach(function (n, i) {
       var b = document.createElement("div");
-      b.className = "ball ball-pop" + (i % 4 === 0 ? " gold" : "");
+      b.className = "ball ball-pop" + (isGoldBall(i) ? " gold" : "");
       b.style.animationDelay = (i * 0.025) + "s";
       b.textContent = n;
       grid.appendChild(b);
@@ -482,7 +485,7 @@
       empty.textContent = "没有匹配的开奖期号";
       box.appendChild(empty);
     }
-    shown.forEach(function (d, idx) {
+    shown.forEach(function (d) {
       var card = document.createElement("div");
       card.className = "hist-card glass";
       var top = document.createElement("div");
@@ -497,10 +500,10 @@
         var ballRow = document.createElement("div");
         ballRow.className = "hist-ball-row";
         for (var c = 0; c < 10; c++) {
-          var n = d.nums[r * 10 + c];
-          var gold = c === (idx + r) % 5;
+          var i = r * 10 + c;
+          var n = d.nums[i];
           var b = document.createElement("span");
-          b.className = "hist-ball" + (gold ? " gold" : "");
+          b.className = "hist-ball" + (isGoldBall(i) ? " gold" : "");
           b.textContent = n;
           ballRow.appendChild(b);
         }
