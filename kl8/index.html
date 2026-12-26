@@ -239,13 +239,6 @@
 <script src="./data.js"></script>
 <script src="./app.js"></script>
 <script>
-  // 状态栏时间
-  function updateClock(){
-    var d=new Date();
-    document.getElementById('clock').textContent=
-      String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  }
-  updateClock(); setInterval(updateClock,30000);
   // 页脚由 app.js 同步刷新（含来源标签与「点此刷新」提示）
   var u2=document.getElementById('btn-check-update-2');
   if(u2) u2.onclick=function(){ document.getElementById('btn-check-update').click(); };
