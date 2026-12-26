@@ -312,7 +312,7 @@ button { border: 0; background: none; cursor: pointer; }
 .update-banner-main span { font-size: 10px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 225px; }
 .update-banner-cta { font-size: 12px; font-weight: 700; flex: none; }
 .toast {
-  position: absolute; z-index: 30; left: 50%; bottom: 110px; transform: translate(-50%, 12px);
+  position: absolute; z-index: 24; left: 50%; bottom: 110px; transform: translate(-50%, 12px);
   max-width: 86%; padding: 10px 16px; border-radius: 14px;
   background: rgba(16, 24, 34, 0.92); border: 1px solid var(--glass-line);
   box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -342,7 +342,8 @@ button { border: 0; background: none; cursor: pointer; }
 
 .footer-bar {
   display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex-wrap: wrap;
   font-size: 10px; color: var(--text-dim); padding: 4px 0 2px;
 }
 .footer-bar span { cursor: pointer; }
-.footer-bar button { color: var(--gold); font-size: 10px; padding: 0; }
+.footer-bar button { color: var(--gold); font-size: 10px; padding: 0; white-space: nowrap; flex: none; }
