@@ -1,5 +1,5 @@
 /* 快乐8 Service Worker：仅缓存静态资源，开奖数据与版本检查实时走网络 */
-const CACHE = "kl8-static-v2026.12.12";
+const CACHE = "kl8-static-v2026.12.13";
 const STATIC = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
@@ -28,14 +28,16 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (e.request.method !== "GET") return;
-  // 网络优先：每次联网打开都拿最新网页代码，离线时回退缓存快照
+  // 缓存 key 忽略版本号查询参数，保证 install 的离线快照与带 ?v= 的在线请求共用一份
+  const key = url.origin + url.pathname;
+  // 网络优先且绕过浏览器 HTTP 缓存（Pages 的 max-age=600 会让「点更新」后仍拿到旧 JS）
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: "no-store" }).then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        caches.open(CACHE).then((c) => c.put(key, copy));
       }
       return res;
-    }).catch(() => caches.match(e.request).then((hit) => hit || caches.match("./index.html")))
+    }).catch(() => caches.match(key).then((hit) => hit || caches.match("./index.html")))
   );
 });
