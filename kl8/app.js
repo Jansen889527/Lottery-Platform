@@ -433,7 +433,7 @@
       '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" width="100%" height="' + H + '" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="M0 28H' + W + 'M0 58H' + W + 'M0 88H' + W + '" stroke="#FFFFFF" stroke-opacity="0.08" stroke-dasharray="3 4"/>' +
       '<path d="' + area + '" fill="#D4A75B" fill-opacity="0.12"/>' +
-      '<path d="' + line + '" stroke="#D4A75B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + line + '" fill="none" stroke="#D4A75B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
       dots + '</svg>';
 
     // 近5期热号命中点阵（16 点）
