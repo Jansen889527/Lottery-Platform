@@ -339,16 +339,18 @@
   function quickPick(silent) {
     clearSelection();
     var pool = shuffle(Array.from({ length: 80 }, function (_, i) { return pad2(i + 1); }));
+    // 单式 1 注；复式与胆拖多给 2 个号，形成真正的多注组合
+    var total = state.mode === "single" ? state.play : state.play + 2;
     if (state.mode === "dan") {
       var dCount = Math.min(state.play - 1, Math.max(1, Math.floor(state.play / 2)));
       state.dans = pool.slice(0, dCount);
-      state.tuos = pool.slice(dCount, state.play);
+      state.tuos = pool.slice(dCount, total);
     } else {
-      state.picked = pool.slice(0, state.play);
+      state.picked = pool.slice(0, total);
     }
     renderPicker();
     renderToday();
-    if (!silent) toast("已机选 " + playName() + " · " + modeName());
+    if (!silent) toast("已机选 " + playName() + " · " + modeName() + "（" + calcBets() + " 注）");
   }
 
   function showResult() {
@@ -630,7 +632,11 @@
     $("result-close").onclick = function () { $("result-mask").classList.remove("show"); };
     $("result-mask").onclick = function (e) { if (e.target === $("result-mask")) $("result-mask").classList.remove("show"); };
 
-    $("btn-home-quick").onclick = function () { switchTab(1); quickPick(false); };
+    $("btn-home-quick").onclick = function () {
+      switchTab(1);
+      state.mode = "single";
+      quickPick(false);
+    };
     $("btn-home-trend2").onclick = function () { switchTab(2); };
     $("btn-home-trend").onclick = function () { toast("每日 21:30 开奖，可在日历中设置提醒"); };
     $("btn-refresh").onclick = function () { loadData(false); };
