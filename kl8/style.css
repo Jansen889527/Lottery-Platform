@@ -98,6 +98,7 @@ button { border: 0; background: none; cursor: pointer; }
 .card-lg { border-radius: var(--radius-lg); padding: 16px; }
 .card-title { font-size: 12px; font-weight: 500; color: #e5ecf2; }
 .card-label { font-size: 11px; color: var(--text-2); }
+.gold-hint { font-size: 10px; color: var(--gold); opacity: .85; margin-top: 10px; line-height: 1.45; }
 .row { display: flex; align-items: center; justify-content: space-between; }
 .row-gap { display: flex; align-items: center; gap: 10px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
