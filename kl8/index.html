@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <title>快乐8 · 选号与开奖</title>
-  <link rel="stylesheet" href="./style.css?v=2026.12.14">
+  <link rel="stylesheet" href="./style.css?v=2026.12.27">
 </head>
 <body>
 <div class="app" id="app">
@@ -54,6 +54,7 @@
         </div>
         <div class="card-label" style="margin-bottom:10px">开奖号码 · 20 个 <span id="today-date" style="margin-left:6px"></span></div>
         <div class="ball-grid" id="today-balls"></div>
+        <div class="gold-hint" id="gold-hint"></div>
       </div>
 
       <div class="grid-2">
@@ -190,6 +191,7 @@
         <input class="search-input" id="hist-search" type="search" inputmode="numeric" placeholder="输入期号查询">
         <button class="filter-pill" id="filter-pill" type="button">近 30 期</button>
       </div>
+      <div class="gold-hint" id="gold-hint-hist" style="margin:0 2px 10px"></div>
 
       <div id="history-list" style="display:flex;flex-direction:column;gap:12px"></div>
       <button class="more-btn" id="btn-more" type="button">查看更早开奖</button>
@@ -236,8 +238,8 @@
   </div>
 </div>
 
-<script src="./data.js?v=2026.12.14"></script>
-<script src="./app.js?v=2026.12.14"></script>
+<script src="./data.js?v=2026.12.27"></script>
+<script src="./app.js?v=2026.12.27"></script>
 <script>
   // 页脚由 app.js 同步刷新（含来源标签与「点此刷新」提示）
   var u2=document.getElementById('btn-check-update-2');
