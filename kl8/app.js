@@ -27,6 +27,7 @@
     tuos: [],         // 拖码
     hotSet: [],       // 近30期热号 top10
     coldSet: [],      // 近30期冷号 bottom10
+    freq: [],         // 近30期各号出现次数（按号码索引）
     histLimit: 3,
     histRange: 30,
     histQuery: ""
@@ -163,6 +164,7 @@
     var byFreq = all.slice().sort(function (a, b) { return b.c - a.c || a.n - b.n; });
     state.hotSet = byFreq.slice(0, 10).map(function (x) { return pad2(x.n); });
     state.coldSet = byFreq.slice(-10).map(function (x) { return pad2(x.n); });
+    state.freq = freq;
 
     // 最长遗漏：从最新一期往前回溯，计算每个号码距最近一次开出的间隔
     var lastSeen = {}, maxGap = 0, maxNum = 0;
@@ -186,8 +188,14 @@
     };
   }
 
-  // 金色仅为视觉点缀（快乐8无特别号），今日开奖与往期开奖统一按位置判定
-  function isGoldBall(i) { return i % 4 === 0; }
+  // 金色 = 该期20个开奖号中，近30期出现频率最高的5个（快乐8无特别号）
+  // 按号码频率而非固定位置判定，今日开奖与往期开奖共用同一函数
+  function goldSetOf(d) {
+    var freq = state.freq || [];
+    return d.nums.slice().sort(function (a, b) {
+      return (freq[Number(b)] || 0) - (freq[Number(a)] || 0) || d.nums.indexOf(a) - d.nums.indexOf(b);
+    }).slice(0, 5);
+  }
 
   // ===== 01 今日开奖 =====
   function renderToday() {
@@ -197,9 +205,10 @@
     $("today-date").textContent = d.date + "（周" + (d.week || "--") + "）";
     var grid = $("today-balls");
     grid.innerHTML = "";
+    var gold = goldSetOf(d);
     d.nums.forEach(function (n, i) {
       var b = document.createElement("div");
-      b.className = "ball ball-pop" + (isGoldBall(i) ? " gold" : "");
+      b.className = "ball ball-pop" + (gold.indexOf(n) >= 0 ? " gold" : "");
       b.style.animationDelay = (i * 0.025) + "s";
       b.textContent = n;
       grid.appendChild(b);
@@ -207,6 +216,10 @@
     var picked = activeBalls().length;
     $("my-pick-count").textContent = picked ? picked + " 个号码" : "未选号";
     $("my-pick-mode").textContent = picked ? playName() + " · " + modeName() : "去选号页开始";
+    var hint = $("gold-hint");
+    if (hint) hint.textContent = "金色 = 本期20个号中近30期频率最高的5个：" + gold.join(" ");
+    var hintHist = $("gold-hint-hist");
+    if (hintHist) hintHist.textContent = "金色 = 每期20个号中近30期频率最高的5个（位置随频率变化）";
   }
 
   function tickCountdown() {
@@ -492,6 +505,7 @@
       top.className = "row";
       top.innerHTML = '<span class="hist-issue">第 ' + d.code + ' 期</span><span class="hist-date">' + d.date + '（周' + (d.week || "--") + '）</span>';
       card.appendChild(top);
+      var gold = goldSetOf(d);
       var rows = document.createElement("div");
       rows.style.display = "flex";
       rows.style.flexDirection = "column";
@@ -503,7 +517,7 @@
           var i = r * 10 + c;
           var n = d.nums[i];
           var b = document.createElement("span");
-          b.className = "hist-ball" + (isGoldBall(i) ? " gold" : "");
+          b.className = "hist-ball" + (gold.indexOf(n) >= 0 ? " gold" : "");
           b.textContent = n;
           ballRow.appendChild(b);
         }
