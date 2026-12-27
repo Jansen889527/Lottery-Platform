@@ -1,13 +1,13 @@
 {
   "name": "双色球选号工具",
   "short_name": "双色球",
-  "description": "双色球今日开奖、往期开奖、预测走势与随机选号工作台",
+  "description": "双色球今期开奖、智能选号、走势分析与往期开奖工作台",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f4f5f7",
-  "theme_color": "#c62828",
+  "background_color": "#0a1018",
+  "theme_color": "#0a1018",
   "icons": [
     {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
