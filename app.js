@@ -6,12 +6,25 @@
   "use strict";
 
   var SSQ_LIVE_URL = window.SSQ_LIVE_URL || "https://1471078300-enx0lmf933.ap-guangzhou.tencentscf.com";
-  var APP_VERSION = "2026.12.27";
+  var APP_VERSION = "2026.12.27.1";
   var STORAGE_PICK = "ssq_picker_v1";
   var STORAGE_DISMISS = "ssq_dismissed_version";
   var UPDATE_POLL_MS = 60 * 1000;
   var MAX_BETS = 10000; // 双色球单张彩票上限 10000 注（¥20000）
+  var MAX_DETAIL = 500; // 结果弹层最多枚举展示前 500 注明细
   var DISCLAIMER = "历史统计仅供参考，不构成购彩建议";
+
+  // 常用复式机选规格（红球数 r + 蓝球数 b）
+  var MULTI_PRESETS = [
+    { r: 7, b: 1 }, { r: 8, b: 1 }, { r: 9, b: 1 },
+    { r: 6, b: 2 }, { r: 6, b: 3 }, { r: 6, b: 5 },
+    { r: 7, b: 2 }, { r: 8, b: 2 }, { r: 7, b: 3 }
+  ];
+  // 常用胆拖机选规格（红胆 d 个 + 红拖 t 个 + 蓝球 b 个）
+  var DAN_PRESETS = [
+    { d: 2, t: 5, b: 1 }, { d: 3, t: 4, b: 1 }, { d: 1, t: 6, b: 1 },
+    { d: 2, t: 6, b: 1 }, { d: 3, t: 5, b: 1 }, { d: 4, t: 4, b: 1 }
+  ];
 
   var $ = function (id) { return document.getElementById(id); };
   var pad2 = function (n) { return String(n).padStart(2, "0"); };
@@ -74,6 +87,36 @@
 
   function uniqSorted(arr) {
     return arr.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+  }
+
+  // 保留已选号码，从剩余号码池随机补足到 target 个；超出 target 时从已选里随机抽 target 个
+  function fillTo(selected, target, maxNum, exclude) {
+    var clean = uniqSorted((selected || []).filter(function (n) { return Number.isInteger(n) && n >= 1 && n <= maxNum; }));
+    var cur = clean.length > target ? shuffle(clean).slice(0, target) : clean.slice();
+    var pool = [];
+    for (var i = 1; i <= maxNum; i++) {
+      if (cur.indexOf(i) < 0 && (!exclude || exclude.indexOf(i) < 0)) pool.push(i);
+    }
+    return uniqSorted(cur.concat(sample(pool, Math.max(0, target - cur.length))));
+  }
+
+  // 按字典序枚举数组中 k 个元素的组合，最多返回 limit 组（已排序输入保持有序）
+  function enumComb(arr, k, limit) {
+    var out = [], n = arr.length;
+    if (k < 0 || k > n || limit <= 0) return out;
+    var idx = [], i;
+    for (i = 0; i < k; i++) idx[i] = i;
+    while (out.length < limit) {
+      var c = [];
+      for (var j = 0; j < k; j++) c.push(arr[idx[j]]);
+      out.push(c);
+      var p = k - 1;
+      while (p >= 0 && idx[p] === n - k + p) p--;
+      if (p < 0) break;
+      idx[p]++;
+      for (var q = p + 1; q < k; q++) idx[q] = idx[q - 1] + 1;
+    }
+    return out;
   }
 
   function moneyShort(m) {
@@ -429,31 +472,143 @@
     }
     $("blue-matrix").innerHTML = blueHtml;
     $("blue-hint").textContent = state.mode === "single" ? "单式选 1 个" : state.mode === "multi" ? "多选为蓝复式" : "蓝球池 · 每个成注";
+    renderPresetRow();
 
     var ev = evalBets(state.mode, state.reds, state.blues, state.dans, state.tuos);
     $("act-price").textContent = ev.bets ? ev.bets.toLocaleString("zh-CN") + " 注 · ¥" + (ev.bets * 2).toLocaleString("zh-CN") : "0 注 · ¥0";
     $("act-sub").textContent = ev.bets ? ev.label : ev.reason;
   }
 
-  function quickPick(fromHome) {
-    clearSelection();
-    if (fromHome) state.mode = "single";
-    var pool = shuffle(Array.from({ length: 33 }, function (_, i) { return i + 1; }));
-    if (state.mode === "single") {
-      state.reds = pool.slice(0, 6).sort(function (a, b) { return a - b; });
-      state.blues = [Math.floor(Math.random() * 16) + 1];
-    } else if (state.mode === "multi") {
-      state.reds = pool.slice(0, 8).sort(function (a, b) { return a - b; }); // 8红1蓝 = 28 注
-      state.blues = [Math.floor(Math.random() * 16) + 1];
+  // 渲染当前模式下的常用机选规格快捷按钮（单式无需规格）
+  function renderPresetRow() {
+    var wrap = $("preset-wrap"), row = $("preset-row");
+    if (!wrap || !row) return;
+    if (state.mode === "single") { wrap.style.display = "none"; return; }
+    wrap.style.display = "flex";
+    var html = "";
+    if (state.mode === "multi") {
+      var curR = state.reds.length, curB = state.blues.length;
+      MULTI_PRESETS.forEach(function (p, idx) {
+        var bets = comb(p.r, 6) * p.b;
+        var active = curR === p.r && curB === p.b ? " active" : "";
+        html += '<button class="preset-chip' + active + '" type="button" data-preset="' + idx + '">' +
+          p.r + "红+" + p.b + "蓝<small>" + bets + " 注 · ¥" + (bets * 2) + "</small></button>";
+      });
     } else {
-      state.dans = pool.slice(0, 2).sort(function (a, b) { return a - b; });  // 2胆5拖 = C(5,4)=5 注
-      state.tuos = pool.slice(2, 7).sort(function (a, b) { return a - b; });
-      state.blues = [Math.floor(Math.random() * 16) + 1];
+      var dLen = state.dans.length, tLen = state.tuos.length;
+      DAN_PRESETS.forEach(function (p, idx) {
+        var bets = comb(p.t, 6 - p.d) * p.b;
+        var active = dLen === p.d && tLen === p.t && state.blues.length === p.b ? " active" : "";
+        html += '<button class="preset-chip' + active + '" type="button" data-preset="' + idx + '">' +
+          p.d + "胆" + p.t + "拖" + (p.b > 1 ? "+" + p.b + "蓝" : "") + "<small>" + bets + " 注 · ¥" + (bets * 2) + "</small></button>";
+      });
+    }
+    row.innerHTML = html;
+  }
+
+  // 按指定规格机选（保留兼容的已选号码，随机补齐或抽取到目标个数）
+  function applyPreset(spec, silent) {
+    if (state.mode === "multi") {
+      state.reds = fillTo(state.reds, spec.r, 33);
+      state.blues = fillTo(state.blues, spec.b, 16);
+    } else if (state.mode === "dan") {
+      state.dans = fillTo(state.dans, spec.d, 33);
+      var tSel = state.tuos.filter(function (n) { return state.dans.indexOf(n) < 0; });
+      state.tuos = fillTo(tSel, spec.t, 33, state.dans);
+      state.blues = fillTo(state.blues, spec.b, 16);
     }
     afterPickChange();
-    if (!fromHome) {
+    if (!silent) {
       var ev = evalBets(state.mode, state.reds, state.blues, state.dans, state.tuos);
-      toast("已机选 " + ev.label + "（" + ev.bets + " 注）");
+      toast("已机选 " + ev.label + "（" + ev.bets + " 注 · ¥" + (ev.bets * 2) + "）");
+    }
+  }
+
+  // 机选按钮：
+  // - 单式 / 首页机选一注：全新随机 6红1蓝
+  // - 复式 / 胆拖：若已手选号码则优先保留手选、随机补成一个兼容规格；空白时从常用规格池随机抽一档
+  function quickPick(fromHome) {
+    if (fromHome) {
+      clearSelection();
+      state.mode = "single";
+      var allR = shuffle(Array.from({ length: 33 }, function (_, i) { return i + 1; }));
+      state.reds = allR.slice(0, 6).sort(function (a, b) { return a - b; });
+      state.blues = [Math.floor(Math.random() * 16) + 1];
+      afterPickChange();
+      return;
+    }
+    if (state.mode === "single") {
+      state.reds = fillTo(state.reds, 6, 33);
+      state.blues = fillTo(state.blues, 1, 16);
+      afterPickChange();
+      var evS = evalBets(state.mode, state.reds, state.blues, state.dans, state.tuos);
+      toast("已机选 " + evS.label + "（1 注）");
+      return;
+    }
+    if (state.mode === "multi") {
+      var hasPick = state.reds.length > 0 || state.blues.length > 0;
+      var candidates = MULTI_PRESETS.filter(function (p) { return p.r >= state.reds.length && p.b >= state.blues.length; });
+      var spec = candidates.length && hasPick
+        ? candidates[Math.floor(Math.random() * candidates.length)]
+        : MULTI_PRESETS[Math.floor(Math.random() * MULTI_PRESETS.length)];
+      applyPreset(spec, false);
+      return;
+    }
+    var dCandidates = DAN_PRESETS.filter(function (p) {
+      return p.d >= state.dans.length && p.d <= 5 && p.t >= Math.max(1, state.tuos.length);
+    });
+    var dHas = state.dans.length > 0 || state.tuos.length > 0;
+    var dSpec = dCandidates.length && dHas
+      ? dCandidates[Math.floor(Math.random() * dCandidates.length)]
+      : DAN_PRESETS[Math.floor(Math.random() * DAN_PRESETS.length)];
+    applyPreset(dSpec, false);
+  }
+
+  var detailCombos = [];
+  var detailShown = false;
+
+  function buildCombos() {
+    var list = [], i, j;
+    if (state.mode === "multi") {
+      var redCombs = enumComb(state.reds, 6, MAX_DETAIL);
+      for (i = 0; i < state.blues.length && list.length < MAX_DETAIL; i++) {
+        for (j = 0; j < redCombs.length && list.length < MAX_DETAIL; j++) {
+          list.push({ red: redCombs[j], blue: state.blues[i] });
+        }
+      }
+    } else if (state.mode === "dan") {
+      var dSorted = state.dans.slice().sort(function (a, b) { return a - b; });
+      var tCombs = enumComb(state.tuos, 6 - state.dans.length, MAX_DETAIL);
+      for (i = 0; i < state.blues.length && list.length < MAX_DETAIL; i++) {
+        for (j = 0; j < tCombs.length && list.length < MAX_DETAIL; j++) {
+          list.push({ red: uniqSorted(dSorted.concat(tCombs[j])), blue: state.blues[i] });
+        }
+      }
+    } else {
+      list.push({ red: state.reds.slice(), blue: state.blues[0] });
+    }
+    return list;
+  }
+
+  function renderDetailList() {
+    var btn = $("result-more-btn"), wrap = $("combo-list-wrap"), box = $("combo-list");
+    if (!btn || !wrap || !box) return;
+    if (detailCombos.length <= 1) { btn.style.display = "none"; wrap.style.display = "none"; return; }
+    btn.style.display = "block";
+    var capped = detailCombos.length >= MAX_DETAIL;
+    btn.textContent = detailShown
+      ? "收起组合明细 ↑"
+      : "查看组合明细（" + (capped ? "前 " + MAX_DETAIL + " 注" : "全部 " + detailCombos.length + " 注") + "）↓";
+    wrap.style.display = detailShown ? "block" : "none";
+    if (detailShown) {
+      var h = "";
+      detailCombos.forEach(function (c, idx) {
+        var rTxt = c.red.map(function (n) { return pad2(n); }).join(" ");
+        h += '<div class="combo-row"><span class="combo-idx">' + pad2(idx + 1) + '</span><span class="combo-reds">' +
+          rTxt + '</span><span class="combo-plus">+</span><span class="combo-blue">' + pad2(c.blue) + "</span></div>";
+      });
+      if (capped) h += '<div style="font-size:10px;color:var(--text-dim);padding:6px 0;text-align:center">注数较多，仅展示前 ' + MAX_DETAIL + ' 注组合，投注时按整组复式/胆拖票出票即可</div>';
+      box.innerHTML = h;
     }
   }
 
@@ -461,29 +616,32 @@
     var ev = evalBets(state.mode, state.reds, state.blues, state.dans, state.tuos);
     if (!ev.bets) { toast(ev.reason); return; }
 
-    var redPick;
-    if (state.mode === "dan") {
-      redPick = state.dans.concat(sample(state.tuos, 6 - state.dans.length)).sort(function (a, b) { return a - b; });
-    } else {
-      redPick = sample(state.reds, 6).sort(function (a, b) { return a - b; });
-    }
-    var bluePick = state.blues[Math.floor(Math.random() * state.blues.length)];
-    lastTicket = { red: redPick, blue: bluePick, ev: ev };
+    detailCombos = buildCombos();
+    detailShown = false;
+    // 大球区展示其中随机 1 注作为示例
+    var sampleIdx = Math.floor(Math.random() * detailCombos.length);
+    var one = detailCombos[sampleIdx] || { red: state.reds.slice(0, 6), blue: state.blues[0] };
+    lastTicket = { red: one.red, blue: one.blue, ev: ev };
 
-    $("result-title").textContent = "随机推荐 · " + ev.label;
+    $("result-title").textContent = (state.mode === "single" ? "随机推荐 · " : "方案推荐 · ") + ev.label;
     $("result-sub").textContent = state.mode === "dan"
-      ? "已包含全部 " + state.dans.length + " 个红胆码，从 " + state.tuos.length + " 个拖码中随机补足 6 红"
-      : "从您已选的 " + state.reds.length + " 个红球、" + state.blues.length + " 个蓝球中随机组合 1 注";
+      ? "包含全部 " + state.dans.length + " 个红胆码，从 " + state.tuos.length + " 个拖码中组合（胆码每注必含）"
+      : state.mode === "multi"
+        ? "由您选定的 " + state.reds.length + " 个红球、" + state.blues.length + " 个蓝球组成整组方案"
+        : "从您已选的号码中随机组合 1 注";
 
     var html = "";
-    redPick.forEach(function (n) { html += '<span class="ssq-ball red">' + pad2(n) + "</span>"; });
-    html += '<span class="draw-plus">+</span><span class="ssq-ball blue">' + pad2(bluePick) + "</span>";
+    one.red.forEach(function (n) { html += '<span class="ssq-ball red">' + pad2(n) + "</span>"; });
+    html += '<span class="draw-plus">+</span><span class="ssq-ball blue">' + pad2(one.blue) + "</span>";
     $("result-balls").innerHTML = html;
 
-    $("ticket-box").innerHTML =
-      "当前方案：<b>" + ev.label + "</b><br>" +
-      "上方为其中 <b>1</b> 注组合示例；整组方案共 <b>" + ev.bets.toLocaleString("zh-CN") + "</b> 注，参考金额 <b>¥" + (ev.bets * 2).toLocaleString("zh-CN") + "</b>。";
-    $("result-note").textContent = "纯随机组合，每期开奖相互独立，不保证中奖。" + DISCLAIMER + "，请理性购彩。";
+    $("ticket-box").innerHTML = state.mode === "single"
+      ? "本注方案：<b>1 注</b>，参考金额 <b>¥2</b>。"
+      : "当前整组方案：<b>" + ev.label + "</b>，共 <b>" + ev.bets.toLocaleString("zh-CN") +
+        "</b> 注，参考金额 <b>¥" + (ev.bets * 2).toLocaleString("zh-CN") + "</b>。" +
+        (ev.bets > 1 ? "<br>上方大球为其中 1 注示例，点下方按钮可查看整组全部组合。" : "");
+    $("result-note").textContent = "组合基于所选号码生成，每期开奖相互独立，不保证中奖。" + DISCLAIMER + "，请理性购彩。";
+    renderDetailList();
     $("result-mask").classList.add("show");
   }
 
@@ -694,6 +852,7 @@
     $("app").classList.toggle("picking", i === 1);
     $("scroll-area").scrollTop = 0;
     if (i === 0) renderMyPick();
+    if (i === 1) renderPicker();
     try { history.replaceState(null, "", "#tab=" + i); } catch (e) {}
   }
 
@@ -800,7 +959,14 @@
     $("sel-summary").onclick = clearFn;
     $("btn-reset-icon").onclick = clearFn;
     $("btn-quick").onclick = function () { quickPick(false); };
+    $("preset-row").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-preset]");
+      if (!b) return;
+      var idx = Number(b.getAttribute("data-preset"));
+      applyPreset(state.mode === "multi" ? MULTI_PRESETS[idx] : DAN_PRESETS[idx], false);
+    });
     $("btn-generate").onclick = showResult;
+    $("result-more-btn").onclick = function () { detailShown = !detailShown; renderDetailList(); };
     $("result-again").onclick = function () { showResult(); };
     $("result-close").onclick = function () { $("result-mask").classList.remove("show"); };
     $("result-mask").onclick = function (e) { if (e.target === $("result-mask")) $("result-mask").classList.remove("show"); };

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <title>双色球 · 选号与开奖</title>
-  <link rel="stylesheet" href="./style.css?v=2026.12.27">
+  <link rel="stylesheet" href="./style.css?v=2026.12.27.1">
 </head>
 <body>
 <div class="app" id="app">
@@ -96,7 +96,7 @@
         <div class="foot-row-2">
           <button id="btn-check-update" type="button">检查更新</button>
           <span class="foot-sep">·</span>
-          <span class="ver-text" id="version-label">v2026.12.27</span>
+          <span class="ver-text" id="version-label">v2026.12.27.1</span>
         </div>
       </div>
     </section>
@@ -123,6 +123,13 @@
       <div class="dan-wrap" id="dan-wrap">
         <button class="dan-btn dan active" id="dan-slot-dan" type="button">选红胆码</button>
         <button class="dan-btn tuo" id="dan-slot-tuo" type="button">选红拖码</button>
+      </div>
+      <div class="preset-wrap" id="preset-wrap" style="display:none">
+        <div class="preset-head">
+          <span>常用机选规格</span>
+          <span class="preset-tip">点规格一键机选 · 已选号码优先保留</span>
+        </div>
+        <div class="preset-row" id="preset-row"></div>
       </div>
 
       <div class="card glass">
@@ -237,7 +244,7 @@
         <div class="foot-row-2">
           <button id="btn-check-update-2" type="button">检查更新</button>
           <span class="foot-sep">·</span>
-          <span class="ver-text" id="version-label-2">v2026.12.27</span>
+          <span class="ver-text" id="version-label-2">v2026.12.27.1</span>
         </div>
       </div>
     </section>
@@ -285,6 +292,10 @@
       <div class="sheet-sub" id="result-sub"></div>
       <div class="result-balls" id="result-balls"></div>
       <div class="ticket-box" id="ticket-box"></div>
+      <button class="result-more-btn" id="result-more-btn" type="button" style="display:none">查看全部组合明细</button>
+      <div class="combo-list-wrap" id="combo-list-wrap" style="display:none">
+        <div class="combo-list" id="combo-list"></div>
+      </div>
       <div class="sheet-note" id="result-note"></div>
       <div class="sheet-actions">
         <button class="btn btn-glass glass sheet-btn-sm" id="result-again" type="button">换一组</button>
@@ -294,7 +305,7 @@
   </div>
 </div>
 
-<script src="./data.js?v=2026.12.27"></script>
-<script src="./app.js?v=2026.12.27"></script>
+<script src="./data.js?v=2026.12.27.1"></script>
+<script src="./app.js?v=2026.12.27.1"></script>
 </body>
 </html>

@@ -416,3 +416,47 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
   .hist-balls { gap: 5px; }
   .hist-balls .ssq-ball { width: 30px; height: 30px; font-size: 12px; }
 }
+
+/* ===== 机选规格快捷栏与组合明细（v2026.12.27.1） ===== */
+.preset-wrap { display: flex; flex-direction: column; gap: 7px; }
+.preset-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--text-3); }
+.preset-head > span:first-child { color: var(--text-2); font-weight: 600; }
+.preset-tip { font-size: 9px; color: var(--text-dim); }
+.preset-row {
+  display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 4px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.preset-row::-webkit-scrollbar { display: none; }
+.preset-chip {
+  flex: none; padding: 7px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+  font-family: var(--font-num); color: var(--text-2); line-height: 1.2;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.11);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.preset-chip small { font-size: 9px; font-weight: 400; color: var(--text-3); font-family: inherit; }
+.preset-chip.active {
+  background: rgba(212, 167, 91, 0.2); border-color: rgba(212, 167, 91, 0.62); color: var(--gold);
+}
+.preset-chip.active small { color: rgba(232, 196, 118, 0.85); }
+
+.sheet { max-height: calc(100% - 20px); overflow-y: auto; }
+.result-more-btn {
+  width: 100%; height: 34px; border-radius: 11px; margin: -4px 0 11px;
+  font-size: 11px; font-weight: 500; color: var(--teal);
+  background: rgba(49, 184, 176, 0.1); border: 1px solid rgba(49, 184, 176, 0.3);
+}
+.combo-list-wrap { margin: -3px 0 11px; }
+.combo-list {
+  max-height: 206px; overflow-y: auto; border-radius: 13px;
+  background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 5px 10px;
+}
+.combo-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-family: var(--font-num); font-size: 12px;
+}
+.combo-row:last-child { border-bottom: none; }
+.combo-idx { width: 24px; flex: none; font-size: 10px; color: var(--text-dim); }
+.combo-reds { color: #ff8585; letter-spacing: 1.5px; font-weight: 600; }
+.combo-plus { color: var(--text-dim); }
+.combo-blue { color: #7ec8ff; font-weight: 700; }
