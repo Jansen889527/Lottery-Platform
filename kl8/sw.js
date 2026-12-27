@@ -1,5 +1,5 @@
 /* 快乐8 Service Worker：仅缓存静态资源，开奖数据与版本检查实时走网络 */
-const CACHE = "kl8-static-v2026.12.14";
+const CACHE = "kl8-static-v2026.12.27";
 const STATIC = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
