@@ -1,6 +1,6 @@
 /* 双色球 Service Worker：静态资源网络优先+离线兜底，开奖数据与版本检查实时走网络
  * 注意：本 SW 注册在仓库根作用域，必须放行快乐8 /kl8/ 子路径，由 kl8/sw.js 自行接管 */
-const CACHE = "ssq-static-v2026.12.27.1";
+const CACHE = "ssq-static-v2026.12.27.2";
 const STATIC = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./data.json",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",

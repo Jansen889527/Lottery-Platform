@@ -6,7 +6,7 @@
   "use strict";
 
   var SSQ_LIVE_URL = window.SSQ_LIVE_URL || "https://1471078300-enx0lmf933.ap-guangzhou.tencentscf.com";
-  var APP_VERSION = "2026.12.27.1";
+  var APP_VERSION = "2026.12.27.2";
   var STORAGE_PICK = "ssq_picker_v1";
   var STORAGE_DISMISS = "ssq_dismissed_version";
   var UPDATE_POLL_MS = 60 * 1000;
@@ -503,19 +503,31 @@
           p.d + "胆" + p.t + "拖" + (p.b > 1 ? "+" + p.b + "蓝" : "") + "<small>" + bets + " 注 · ¥" + (bets * 2) + "</small></button>";
       });
     }
+    var prevScrollLeft = row.scrollLeft;
     row.innerHTML = html;
+    row.scrollLeft = prevScrollLeft;
   }
 
-  // 按指定规格机选（保留兼容的已选号码，随机补齐或抽取到目标个数）
+  function stateSig() {
+    return state.mode + "|" + state.reds.join(",") + "|" + state.blues.join(",") + "|" + state.dans.join(",") + "|" + state.tuos.join(",");
+  }
+
+  // 按指定规格纯随机机选：每次从完整号码池全新抽取，不保留上一次号码；若偶发与上一次完全相同则自动重摇
   function applyPreset(spec, silent) {
-    if (state.mode === "multi") {
-      state.reds = fillTo(state.reds, spec.r, 33);
-      state.blues = fillTo(state.blues, spec.b, 16);
-    } else if (state.mode === "dan") {
-      state.dans = fillTo(state.dans, spec.d, 33);
-      var tSel = state.tuos.filter(function (n) { return state.dans.indexOf(n) < 0; });
-      state.tuos = fillTo(tSel, spec.t, 33, state.dans);
-      state.blues = fillTo(state.blues, spec.b, 16);
+    var prev = stateSig();
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (state.mode === "multi") {
+        state.reds = fillTo([], spec.r, 33);
+        state.blues = fillTo([], spec.b, 16);
+      } else if (state.mode === "dan") {
+        state.dans = fillTo([], spec.d, 33);
+        state.tuos = fillTo([], spec.t, 33, state.dans);
+        state.blues = fillTo([], spec.b, 16);
+      } else {
+        state.reds = fillTo([], 6, 33);
+        state.blues = fillTo([], 1, 16);
+      }
+      if (stateSig() !== prev) break;
     }
     afterPickChange();
     if (!silent) {
@@ -524,44 +536,23 @@
     }
   }
 
-  // 机选按钮：
-  // - 单式 / 首页机选一注：全新随机 6红1蓝
-  // - 复式 / 胆拖：若已手选号码则优先保留手选、随机补成一个兼容规格；空白时从常用规格池随机抽一档
+  // 机选按钮：永远全随机重摇一组，连续点击每次都更新，绝不保留旧号导致卡死
+  // - 单式：全新随机 6红1蓝
+  // - 复式 / 胆拖：从常用规格池随机抽一档规格，再按该规格全新随机抽号
   function quickPick(fromHome) {
     if (fromHome) {
-      clearSelection();
       state.mode = "single";
-      var allR = shuffle(Array.from({ length: 33 }, function (_, i) { return i + 1; }));
-      state.reds = allR.slice(0, 6).sort(function (a, b) { return a - b; });
-      state.blues = [Math.floor(Math.random() * 16) + 1];
-      afterPickChange();
+      applyPreset(null, true);
       return;
     }
     if (state.mode === "single") {
-      state.reds = fillTo(state.reds, 6, 33);
-      state.blues = fillTo(state.blues, 1, 16);
-      afterPickChange();
-      var evS = evalBets(state.mode, state.reds, state.blues, state.dans, state.tuos);
-      toast("已机选 " + evS.label + "（1 注）");
+      applyPreset(null, false);
       return;
     }
-    if (state.mode === "multi") {
-      var hasPick = state.reds.length > 0 || state.blues.length > 0;
-      var candidates = MULTI_PRESETS.filter(function (p) { return p.r >= state.reds.length && p.b >= state.blues.length; });
-      var spec = candidates.length && hasPick
-        ? candidates[Math.floor(Math.random() * candidates.length)]
-        : MULTI_PRESETS[Math.floor(Math.random() * MULTI_PRESETS.length)];
-      applyPreset(spec, false);
-      return;
-    }
-    var dCandidates = DAN_PRESETS.filter(function (p) {
-      return p.d >= state.dans.length && p.d <= 5 && p.t >= Math.max(1, state.tuos.length);
-    });
-    var dHas = state.dans.length > 0 || state.tuos.length > 0;
-    var dSpec = dCandidates.length && dHas
-      ? dCandidates[Math.floor(Math.random() * dCandidates.length)]
+    var spec = state.mode === "multi"
+      ? MULTI_PRESETS[Math.floor(Math.random() * MULTI_PRESETS.length)]
       : DAN_PRESETS[Math.floor(Math.random() * DAN_PRESETS.length)];
-    applyPreset(dSpec, false);
+    applyPreset(spec, false);
   }
 
   var detailCombos = [];
